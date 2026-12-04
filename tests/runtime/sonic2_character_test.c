@@ -83,8 +83,29 @@ int main(void)
     assert(m.animation==5&&!s.landing_buffer); /* ordinary landings are native */
     s2_character_reset(&s,S2_CHAR_KNUCKLES);m=standing();
     s2_character_before(&s,&m,0x20,0x20,&c);
+    assert(s.jump_adjustment==0x80);
     m.status=6; m.jumping=1; m.vy=-0x680;
-    s2_character_after(&s,&m,&c); assert(m.vy==-0x600);
+    s2_character_after(&s,&m,&c); assert(m.vy==-0x600 && !m.vx);
+    /* Super reuses Sonic_Jump's $800 impulse. Remove that extra $180 so the
+     * landed result stays $600, including the rotated slope component.
+     * Underwater already replaces the Super impulse, so it is left alone. */
+    {
+        S2CharacterState super; S2Motion jump;
+        s2_character_reset(&super,S2_CHAR_KNUCKLES); jump=standing(); jump.super=1;
+        s2_character_before(&super,&jump,0x20,0x20,&c);
+        assert(super.jump_adjustment==0x200);
+        jump.status=6; jump.jumping=1; jump.vy=-0x800;
+        s2_character_after(&super,&jump,&c); assert(jump.vy==-0x600 && !jump.vx);
+        s2_character_reset(&super,S2_CHAR_KNUCKLES); jump=standing(); jump.super=1; jump.angle=0x40;
+        s2_character_before(&super,&jump,0x20,0x20,&c);
+        jump.status=6; jump.jumping=1; jump.angle=0x40; jump.vx=0x800;
+        s2_character_after(&super,&jump,&c); assert(jump.vx==0x600 && !jump.vy);
+        s2_character_reset(&super,S2_CHAR_KNUCKLES); jump=standing(); jump.super=1; jump.status=64;
+        s2_character_before(&super,&jump,0x20,0x20,&c);
+        assert(!super.jump_adjustment);
+        jump.status=6|64; jump.jumping=1; jump.vy=-0x380;
+        s2_character_after(&super,&jump,&c); assert(jump.vy==-0x380 && !jump.vx);
+    }
     m.vy=-0x380; m.flip_angle=41; m.angle=16;
     s2_character_before(&s,&m,0x20,0x20,&c);
     assert(s.special==S2_SK_GLIDE && s.move==S2_MOVE_AIR && m.radius_y==10 && !(m.status&4));

@@ -149,7 +149,9 @@ static void knuckles_before(S2CharacterState *s, S2Motion *m, const S2Contacts *
         m->jumping=0; m->animation=0;
     }
     if (!(m->status&AIR) && s->special!=S2_SK_SLIDE && s->special!=S2_SK_LEDGE) s->special=S2_SK_NORMAL;
-    s->jump_adjustment=(m->status&WATER)?0:0x80; /* stock normal Knuckles jump $600 */
+    /* Sonic_Jump ($1AA5A) uses $680, or $800 while Super, then $380 underwater
+     * for both. Landed Knuckles stays at $600 in either form. */
+    s->jump_adjustment=(m->status&WATER)?0:(m->super?0x200:0x80);
     if (s->special==S2_SK_NORMAL && (m->status&AIR) && m->jumping &&
         m->vy>=((m->status&WATER)?-0x200:-0x400) && (s->pressed&JUMP)) {
         s->special=S2_SK_GLIDE; s->turn=(m->status&FACE)?0x80:0;
